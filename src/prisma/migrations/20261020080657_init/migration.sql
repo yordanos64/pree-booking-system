@@ -1,13 +1,16 @@
 -- CreateEnum
 CREATE TYPE "Role" AS ENUM ('PASSENGER', 'DRIVER', 'ADMIN');
 
+-- CreateEnum
+CREATE TYPE "VehicleType" AS ENUM ('MINBUS_12', 'COASTER_30', 'LINE_BUS_60');
+
 -- CreateTable
 CREATE TABLE "User" (
     "id" TEXT NOT NULL,
     "email" TEXT NOT NULL,
     "password" TEXT NOT NULL,
     "name" TEXT NOT NULL,
-    "phone" TEXT,
+    "phoneNumber" TEXT,
     "role" "Role" NOT NULL DEFAULT 'PASSENGER',
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
@@ -31,6 +34,8 @@ CREATE TABLE "Terminal" (
     "id" TEXT NOT NULL,
     "name" TEXT NOT NULL,
     "location" TEXT NOT NULL,
+    "isActive" BOOLEAN NOT NULL DEFAULT true,
+    "deletedAt" TIMESTAMP(3),
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
@@ -50,15 +55,19 @@ CREATE TABLE "Route" (
 );
 
 -- CreateTable
-CREATE TABLE "Vehicle" (
+CREATE TABLE "vehicles" (
     "id" TEXT NOT NULL,
-    "plateNumber" TEXT NOT NULL,
+    "type" "VehicleType" NOT NULL DEFAULT 'MINBUS_12',
+    "plate_number" TEXT NOT NULL,
     "capacity" INTEGER NOT NULL,
     "model" TEXT,
-    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updatedAt" TIMESTAMP(3) NOT NULL,
+    "seting_layout" JSONB NOT NULL,
+    "isactive" BOOLEAN NOT NULL DEFAULT true,
+    "delete_at" TIMESTAMP(3),
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
 
-    CONSTRAINT "Vehicle_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "vehicles_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -105,10 +114,19 @@ CREATE TABLE "Payment" (
 CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
 
 -- CreateIndex
+CREATE UNIQUE INDEX "User_phoneNumber_key" ON "User"("phoneNumber");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "RefreshToken_tokenHash_key" ON "RefreshToken"("tokenHash");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Vehicle_plateNumber_key" ON "Vehicle"("plateNumber");
+CREATE INDEX "Terminal_createdAt_id_idx" ON "Terminal"("createdAt", "id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "vehicles_plate_number_key" ON "vehicles"("plate_number");
+
+-- CreateIndex
+CREATE INDEX "vehicles_isactive_delete_at_idx" ON "vehicles"("isactive", "delete_at");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "Payment_bookingId_key" ON "Payment"("bookingId");
@@ -126,7 +144,7 @@ ALTER TABLE "Route" ADD CONSTRAINT "Route_destinationId_fkey" FOREIGN KEY ("dest
 ALTER TABLE "Trip" ADD CONSTRAINT "Trip_routeId_fkey" FOREIGN KEY ("routeId") REFERENCES "Route"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Trip" ADD CONSTRAINT "Trip_vehicleId_fkey" FOREIGN KEY ("vehicleId") REFERENCES "Vehicle"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Trip" ADD CONSTRAINT "Trip_vehicleId_fkey" FOREIGN KEY ("vehicleId") REFERENCES "vehicles"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Booking" ADD CONSTRAINT "Booking_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

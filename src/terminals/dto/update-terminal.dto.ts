@@ -15,5 +15,5 @@ export class UpdateTerminalDto {
 
     @IsOptional()
     @IsNumber()
-    Longtude?: number;
+    longitude?: number;
 }

@@ -1,11 +1,152 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
 datasource db {
   provider  = "postgresql"
   url       = env("DATABASE_URL")
-  directUrl = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
-generator client {
-  provider = "prisma-client-js"
+model User {
+  id            String         @id @default(uuid())
+  email         String         @unique
+  password      String
+  name          String
+  phoneNumber   String?        @unique
+  role          Role           @default(PASSENGER)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  bookings      Booking[]
+  refreshTokens RefreshToken[]
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model Terminal {
+  id           String    @id @default(uuid())
+  name         String
+  location     String
+  isActive     Boolean   @default(true)
+  deletedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  destRoutes   Route[]   @relation("DestinationTerminal")
+  originroutes Route[]   @relation("OriginTerminal")
+
+  @@index([createdAt, id])
+}
+
+model Route {
+  id            String   @id @default(uuid())
+  originId      String
+  destinationId String
+  price         Float
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  destination   Terminal @relation("DestinationTerminal", fields: [destinationId], references: [id])
+  origin        Terminal @relation("OriginTerminal", fields: [originId], references: [id])
+  trips         Trip[]
+}
+
+model Vehicle {
+  id            String        @id @default(uuid())
+  type          VehicleType   @default(MINIBUS_12)
+  plateNumber   String        @map("plate_number")
+  capacity      Int
+  brand         String?       @map("model")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+  deletedAt     DateTime?     @map("deleted_at")
+  isActive      Boolean       @default(true) @map("is_active")
+  seatingLayout Json          @map("seating_layout")
+  trips         Trip[]
+  seats         VehicleSeat[]
+
+  @@index([isActive, deletedAt])
+  @@map("vehicles")
+}
+
+model VehicleSeat {
+  id           String     @id @default(uuid())
+  vehicleId    String
+  seatNumber   String
+  rowNumber    Int
+  columnNumber Int
+  tripSeats    TripSeat[]
+  vehicle      Vehicle    @relation(fields: [vehicleId], references: [id])
+
+  @@unique([vehicleId, seatNumber])
+  @@unique([vehicleId, rowNumber, columnNumber])
+  @@map("vehicle_seats")
+}
+enum TripStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+model Trip {
+  id             String     @id @default(uuid())
+  routeId        String
+  vehicleId      String
+  departureTime  DateTime
+  arrivalTime    DateTime?
+  availableSeats Int
+  status TripStatus @default(SCHEDULED)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  bookings       Booking[]
+  route          Route      @relation(fields: [routeId], references: [id])
+  vehicle        Vehicle    @relation(fields: [vehicleId], references: [id])
+  tripSeats      TripSeat[]
+}
+
+model TripSeat {
+  id            String         @id @default(uuid())
+  tripId        String
+  vehicleSeatId String
+  status        TripSeatStatus @default(AVAILABLE)
+  heldUntil     DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  trip          Trip           @relation(fields: [tripId], references: [id])
+  vehicleSeat   VehicleSeat    @relation(fields: [vehicleSeatId], references: [id])
+
+  @@unique([tripId, vehicleSeatId])
+  @@index([tripId, status])
+  @@map("trip_seats")
+}
+
+model Booking {
+  id         String   @id @default(uuid())
+  userId     String
+  tripId     String
+  seatNumber Int
+  status     String   @default("PENDING")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  trip       Trip     @relation(fields: [tripId], references: [id])
+  user       User     @relation(fields: [userId], references: [id])
+  payment    Payment?
+}
+
+model Payment {
+  id        String   @id @default(uuid())
+  bookingId String   @unique
+  amount    Float
+  status    String   @default("PENDING")
+  provider  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  booking   Booking  @relation(fields: [bookingId], references: [id])
 }
 
 enum Role {
@@ -14,95 +155,15 @@ enum Role {
   ADMIN
 }
 
-model User {
-  id            String         @id @default(uuid())
-  email         String         @unique
-  password      String
-  name          String
-  phoneNumber       String?     @unique
-  role          Role           @default(PASSENGER)
-  bookings      Booking[]
-  refreshTokens RefreshToken[]
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+enum VehicleType {
+  MINIBUS_12
+  COASTER_30
+  LION_BUS_60
 }
 
-model RefreshToken {
-  id        String   @id @default(uuid())
-  tokenHash String   @unique
-  userId    String
-  user      User     @relation(fields: [userId], references: [id])
-  expiresAt DateTime
-  createdAt DateTime @default(now())
-}
-
-model Terminal {
-
-  id         String   @id @default(uuid())
-  name       String @unique
-  location   String
-  originroutes     Route[]  @relation("OriginTerminal")
-  destRoutes Route[]  @relation("DestinationTerminal")
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-}
-
-model Route {
-  id            String   @id @default(uuid())
-  originId      String
-  origin        Terminal @relation("OriginTerminal", fields: [originId], references: [id])
-  destinationId String
-  destination   Terminal @relation("DestinationTerminal", fields: [destinationId], references: [id])
-  price         Float
-  trips         Trip[]
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-}
-
-model Vehicle {
-  id          String   @id @default(uuid())
-  plateNumber String   @unique
-  capacity    Int
-  model       String?
-  trips       Trip[]
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-}
-
-model Trip {
-  id             String    @id @default(uuid())
-  routeId        String
-  route          Route     @relation(fields: [routeId], references: [id])
-  vehicleId      String
-  vehicle        Vehicle   @relation(fields: [vehicleId], references: [id])
-  departureTime  DateTime
-  arrivalTime    DateTime?
-  availableSeats Int
-  bookings       Booking[]
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
-}
-
-model Booking {
-  id         String   @id @default(uuid())
-  userId     String
-  user       User     @relation(fields: [userId], references: [id])
-  tripId     String
-  trip       Trip     @relation(fields: [tripId], references: [id])
-  seatNumber Int
-  status     String   @default("PENDING")
-  payment    Payment?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-}
-
-model Payment {
-  id        String   @id @default(uuid())
-  bookingId String   @unique
-  booking   Booking  @relation(fields: [bookingId], references: [id])
-  amount    Float
-  status    String   @default("PENDING")
-  provider  String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+enum TripSeatStatus {
+  AVAILABLE
+  HELD
+  BOOKED
+  BLOCKED
 }
