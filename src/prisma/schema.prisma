@@ -31,15 +31,15 @@ model RefreshToken {
 }
 
 model Terminal {
-  id           String    @id @default(uuid())
-  name         String
-  location     String
-  isActive     Boolean   @default(true)
-  deletedAt    DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-  destRoutes   Route[]   @relation("DestinationTerminal")
-  originroutes Route[]   @relation("OriginTerminal")
+  id                String    @id @default(uuid())
+  name              String
+  location          String
+  isActive          Boolean   @default(true)
+  deletedAt         DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  originRoutes      Route[]   @relation("OriginTerminal")
+  destinationRoutes Route[]   @relation("DestinationTerminal")
 
   @@index([createdAt, id])
 }
@@ -48,12 +48,17 @@ model Route {
   id            String   @id @default(uuid())
   originId      String
   destinationId String
-  price         Float
+  isActive      Boolean  @default(true)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
-  destination   Terminal @relation("DestinationTerminal", fields: [destinationId], references: [id])
-  origin        Terminal @relation("OriginTerminal", fields: [originId], references: [id])
-  trips         Trip[]
+
+  origin      Terminal @relation("OriginTerminal", fields: [originId], references: [id])
+  destination Terminal @relation("DestinationTerminal", fields: [destinationId], references: [id])
+
+  trips Trip[]
+
+  @@unique([originId, destinationId])
+  @@index([destinationId])
 }
 
 model Vehicle {
@@ -87,12 +92,14 @@ model VehicleSeat {
   @@unique([vehicleId, rowNumber, columnNumber])
   @@map("vehicle_seats")
 }
+
 enum TripStatus {
   SCHEDULED
   IN_PROGRESS
   COMPLETED
   CANCELLED
 }
+
 model Trip {
   id             String     @id @default(uuid())
   routeId        String
@@ -100,7 +107,7 @@ model Trip {
   departureTime  DateTime
   arrivalTime    DateTime?
   availableSeats Int
-  status TripStatus @default(SCHEDULED)
+  status         TripStatus @default(SCHEDULED)
   createdAt      DateTime   @default(now())
   updatedAt      DateTime   @updatedAt
   bookings       Booking[]

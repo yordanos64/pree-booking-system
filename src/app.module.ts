@@ -6,7 +6,7 @@ import { UsersModule } from './users/users.module';
 import { PrismaModule } from './prisma/prisma.module'; 
 import { TerminalModule } from './terminals/terminal.module';
 import { VehiclesModule } from './vehicles/vehicles.module';
-
+import { RoutesModule } from './routes/routes.module';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }), 
@@ -14,6 +14,7 @@ import { VehiclesModule } from './vehicles/vehicles.module';
     UsersModule,
     TerminalModule,
     VehiclesModule,
+     RoutesModule,
   ],
   controllers: [AppController],
   providers: [AppService],
